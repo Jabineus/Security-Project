@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Login – VaultBank{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="logo-icon">&#9651;</span>
+    <h1 class="auth-brand-name">VaultBank</h1>
+  </div>
+
+  <h2 class="auth-title">Sign in</h2>
+  <p class="auth-subtitle">Welcome back. Enter your credentials to continue.</p>
+
+  <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
+    {% if secure_mode %}
+    {# SECURE: CSRF token prevents cross-site form submissions #}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    {% endif %}
+    {# INSECURE (no CSRF token) #}
+
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username"
+             placeholder="e.g. alice"
+             autocomplete="username" required />
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password"
+             placeholder="Your password"
+             autocomplete="current-password" required />
+    </div>
+
+    {% if not secure_mode %}
+    <div class="vuln-hint">
+      <strong>&#128256; SQL Injection demo:</strong>
+      Enter <code>alice'#</code> as username with any password to bypass authentication.
+    </div>
+    {% endif %}
+
+    <button type="submit" class="btn btn-primary btn-full">Sign in</button>
+  </form>
+
+  <p class="auth-switch">
+    No account? <a href="{{ url_for('auth.register') }}">Create one</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Register – VaultBank{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="logo-icon">&#9651;</span>
+    <h1 class="auth-brand-name">VaultBank</h1>
+  </div>
+
+  <h2 class="auth-title">Create account</h2>
+  <p class="auth-subtitle">New accounts start with a $1,000 welcome balance.</p>
+
+  <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form">
+    {% if secure_mode %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    {% endif %}
+
+    <div class="form-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username"
+             placeholder="3–30 chars, letters/numbers/_"
+             autocomplete="username" required />
+      {% if secure_mode %}
+      <span class="form-hint">Only letters, numbers and underscores (3–30 chars)</span>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email"
+             placeholder="you@example.com"
+             autocomplete="email" required />
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password"
+             placeholder="{% if secure_mode %}Minimum 8 characters{% else %}Any password{% endif %}"
+             autocomplete="new-password" required />
+      {% if not secure_mode %}
+      <span class="form-hint vuln-text">
+        &#9888; Stored in plaintext – visible to anyone with DB access
+      </span>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-full">Create account</button>
+  </form>
+
+  <p class="auth-switch">
+    Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+  </p>
+</div>
+{% endblock %}

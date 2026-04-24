@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Transfer – VaultBank{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Transfer Money</h1>
+    <p class="page-subtitle">Send funds to another VaultBank user</p>
+  </div>
+</div>
+
+{% if not secure_mode %}
+{# ── IDOR warning banner ───────────────────────────────────────── #}
+<div class="vuln-banner">
+  <strong>&#9888; IDOR demo:</strong>
+  The sender is determined by <code>?user_id=</code> in the URL.
+  Try <a href="{{ url_for('transfer.transfer', user_id=2) }}">?user_id=2</a> to
+  send from a different account.
+  Current sender ID in URL: <strong>{{ sender.id }}</strong>
+</div>
+{% endif %}
+
+<div class="two-col">
+  {# ── Transfer form ─────────────────────────────────────────── #}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">New Transfer</h2>
+    </div>
+
+    <form method="POST" action="{{ url_for('transfer.transfer') }}{% if not secure_mode and sender %}?user_id={{ sender.id }}{% endif %}"
+          class="form-body">
+      {% if secure_mode %}
+      {# SECURE: CSRF token blocks cross-site form submissions #}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% endif %}
+
+      <div class="form-group">
+        <label>Sending from</label>
+        <div class="from-account">
+          <div class="avatar">{{ session.username[0]|upper }}</div>
+          <div>
+            <div class="from-name">
+              {% if secure_mode %}
+                {{ sender.username if sender else session.username }}
+              {% else %}
+                {{ (sender.username if sender else session.username) | safe }}
+              {% endif %}
+            </div>
+            <div class="from-balance">
+              Balance: ${{ "%.2f"|format(sender.balance) if sender else '—' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="receiver">Recipient username</label>
+        <input type="text" id="receiver" name="receiver"
+               placeholder="e.g. bob" required
+               list="user-list" />
+        <datalist id="user-list">
+          {% for u in users %}
+            {% if u.id != (sender.id if sender else session.user_id) %}
+              <option value="{{ u.username }}">
+            {% endif %}
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="amount">Amount (USD)</label>
+        <div class="input-prefix-wrapper">
+          <span class="input-prefix">$</span>
+          <input type="number" id="amount" name="amount"
+                 min="0.01" max="100000" step="0.01"
+                 placeholder="0.00" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description">
+          Note
+          {% if not secure_mode %}
+          <span class="vuln-text">(XSS: try <code>&lt;img src=x onerror=alert("XSS")&gt;</code> or try <code>&lt;script&gt;alert(document.cookie)&lt;/script&gt;</code>)</span>
+          {% endif %}
+        </label>
+        <input type="text" id="description" name="description"
+               placeholder="Optional note"
+               {% if secure_mode %}maxlength="200"{% endif %} />
+        {% if not secure_mode %}
+        <span class="form-hint vuln-text">
+          &#9888; Stored raw – renders as HTML on the History page (stored XSS)
+        </span>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">
+        Send Transfer &#8594;
+      </button>
+    </form>
+  </div>
+
+  {# ── User directory ────────────────────────────────────────── #}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">All Users</h2>
+    </div>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr><th>Username</th><th>Email</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr class="user-row" data-username="{{ u.username }}">
+            <td>
+              <div class="user-cell">
+                <div class="avatar avatar-sm">{{ u.username[0]|upper }}</div>
+                {{ u.username }}
+                {% if u.id == (sender.id if sender else session.user_id) %}
+                  <span class="badge">You</span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="td-muted">{{ u.email }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

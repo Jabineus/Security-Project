@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – VaultBank{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Account overview</p>
+  </div>
+</div>
+
+{# ── Balance card ───────────────────────────────────────────── #}
+<div class="stats-grid">
+  <div class="stat-card stat-card-primary">
+    <div class="stat-label">Available Balance</div>
+    <div class="stat-value">${{ "%.2f"|format(user.balance) }}</div>
+    <div class="stat-meta">Account #{{ "%06d"|format(user.id) }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Account Holder</div>
+    <div class="stat-value-sm">
+      {# ─────────────────────────────────────────────────────────
+         VULNERABILITY: Reflected / Stored XSS
+         INSECURE: username rendered with | safe – if the username
+         contains HTML (e.g. <img src=x onerror=alert(1)>) it
+         executes in the victim's browser.
+         SECURE: Jinja2 auto-escaping (no filter) converts < > " '
+         to HTML entities before rendering.
+      ───────────────────────────────────────────────────────── #}
+      {% if secure_mode %}
+        {{ user.username }}
+      {% else %}
+        {{ user.username | safe }}
+      {% endif %}
+    </div>
+    <div class="stat-meta">{{ user.email }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Member Since</div>
+    <div class="stat-value-sm">{{ user.created_at.strftime('%b %Y') }}</div>
+    <div class="stat-meta">Verified account</div>
+  </div>
+</div>
+
+{# ── Quick actions ──────────────────────────────────────────── #}
+<div class="quick-actions">
+  <a href="{{ url_for('transfer.transfer') }}" class="btn btn-primary">
+    &#8594; &nbsp;New Transfer
+  </a>
+  <a href="{{ url_for('history.history') }}" class="btn btn-outline">
+    &#9776; &nbsp;View All Transactions
+  </a>
+</div>
+
+{# ── Recent transactions ────────────────────────────────────── #}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent Transactions</h2>
+    <a href="{{ url_for('history.history') }}" class="card-link">View all</a>
+  </div>
+
+  {% if recent_txns %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>From</th>
+          <th>To</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in recent_txns %}
+        <tr>
+          <td class="td-muted">{{ txn.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            {# ── STORED XSS surface ─────────────────────────────────
+               INSECURE: description rendered as raw HTML.
+               SECURE:  Jinja2 escapes the string automatically.
+            ─────────────────────────────────────────────────────── #}
+            {% if secure_mode %}
+              {{ txn.description or '—' }}
+            {% else %}
+              {{ (txn.description or '—') | safe }}
+            {% endif %}
+          </td>
+          <td>{{ txn.sender_username }}</td>
+          <td>{{ txn.receiver_username }}</td>
+          <td class="{% if txn.sender_id == session.user_id %}amount-debit{% else %}amount-credit{% endif %}">
+            {% if txn.sender_id == session.user_id %}-{% else %}+{% endif %}
+            ${{ "%.2f"|format(txn.amount) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No transactions yet. <a href="{{ url_for('transfer.transfer') }}">Make your first transfer.</a></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Transaction History – VaultBank{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Transaction History</h1>
+    {% if not secure_mode and viewed_user_id != session.user_id %}
+    <p class="page-subtitle vuln-text">
+      &#9888; Viewing user ID <strong>{{ viewed_user_id }}</strong> — not your account!
+      (IDOR vulnerability active)
+    </p>
+    {% else %}
+    <p class="page-subtitle">Complete record of your transactions</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if not secure_mode %}
+<div class="vuln-banner">
+  <strong>&#9888; IDOR demo:</strong>
+  The <code>user_id</code> URL parameter controls whose history is shown.
+  Try:
+  <a href="{{ url_for('history.history', user_id=1) }}">?user_id=1</a> &nbsp;
+  <a href="{{ url_for('history.history', user_id=2) }}">?user_id=2</a> &nbsp;
+  <a href="{{ url_for('history.history', user_id=3) }}">?user_id=3</a>
+</div>
+{% endif %}
+
+<div class="card">
+  {% if transactions %}
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Date &amp; Time</th>
+          <th>Note</th>
+          <th>From</th>
+          <th>To</th>
+          <th>Amount</th>
+          <th>Direction</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in transactions %}
+        <tr>
+          <td class="td-muted">#{{ txn.id }}</td>
+          <td class="td-muted">{{ txn.created_at.strftime('%d %b %Y %H:%M') }}</td>
+          <td>
+            {# ── STORED XSS surface ─────────────────────────────────
+               INSECURE: | safe renders whatever HTML/JS was stored.
+               SECURE: auto-escaping converts < > to &lt; &gt; #}
+            {% if secure_mode %}
+              {{ txn.description or '—' }}
+            {% else %}
+              {{ (txn.description or '—') | safe }}
+            {% endif %}
+          </td>
+          <td>{{ txn.sender_username }}</td>
+          <td>{{ txn.receiver_username }}</td>
+          <td class="{% if txn.sender_id == viewed_user_id %}amount-debit{% else %}amount-credit{% endif %} mono">
+            {% if txn.sender_id == viewed_user_id %}-{% else %}+{% endif %}
+            ${{ "%.2f"|format(txn.amount) }}
+          </td>
+          <td>
+            {% if txn.sender_id == viewed_user_id %}
+              <span class="badge badge-red">Sent</span>
+            {% else %}
+              <span class="badge badge-green">Received</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    No transactions found for this account.
+    <a href="{{ url_for('transfer.transfer') }}">Make a transfer.</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

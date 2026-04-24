@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel – VaultBank{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Admin Panel</h1>
+    <p class="page-subtitle">User management &amp; system overview</p>
+  </div>
+</div>
+
+{# ── RBAC vulnerability banner (insecure mode only) ────────── #}
+{% if not secure_mode %}
+<div class="vuln-banner">
+  <strong>&#9888;&#65039; MISSING RBAC (Insecure Mode)</strong><br>
+  No role check is enforced on this page. Any authenticated user can reach
+  <code>/admin</code> by typing the URL directly — try logging in as
+  <code>alice</code> / <code>password123</code> and navigating here.<br>
+  In secure mode, the <code>@admin_required</code> decorator verifies
+  <code>session["role"] == "admin"</code> before allowing access.
+</div>
+{% endif %}
+
+{# ── Access info card ──────────────────────────────────────── #}
+<div class="stats-grid">
+  <div class="stat-card stat-card-primary">
+    <div class="stat-label">Viewing as</div>
+    <div class="stat-value-sm">{{ session.username }}</div>
+    <div class="stat-meta">
+      Role:
+      {% if secure_mode %}
+        {{ session.get('role', 'user') }}
+      {% else %}
+        <span style="color:#e53e3e">role check bypassed</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Total Users</div>
+    <div class="stat-value">{{ users | length }}</div>
+    <div class="stat-meta">All registered accounts</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Admin Accounts</div>
+    <div class="stat-value">{{ users | selectattr('role', 'equalto', 'admin') | list | length }}</div>
+    <div class="stat-meta">Elevated-privilege users</div>
+  </div>
+</div>
+
+{# ── All users table ───────────────────────────────────────── #}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">All User Accounts</h2>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Balance</th>
+          <th>Role</th>
+          <th>Joined</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="td-muted">{{ u.id }}</td>
+          <td>
+            <strong>{{ u.username }}</strong>
+            {% if u.id == session.user_id %}
+              <span class="badge badge-info">you</span>
+            {% endif %}
+          </td>
+          <td class="td-muted">{{ u.email }}</td>
+          <td>${{ "%.2f"|format(u.balance) }}</td>
+          <td>
+            {% if u.role == 'admin' %}
+              <span class="badge badge-admin">admin</span>
+            {% else %}
+              <span class="badge badge-user">user</span>
+            {% endif %}
+          </td>
+          <td class="td-muted">{{ u.created_at.strftime('%d %b %Y') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
